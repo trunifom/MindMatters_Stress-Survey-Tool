@@ -212,11 +212,22 @@ export function documentedDuration(c: Catalog, selected: Selection): DocumentedD
   let max = 0;
   const counted: string[] = [];
   const covered = new Set<string>();
+  const byId = new Map(c.items.map((i) => [i.id, i]));
+  const byInst = new Map<string, Item[]>();
+  for (const i of c.items) {
+    if (!i.instrumentRef) continue;
+    let list = byInst.get(i.instrumentRef);
+    if (!list) {
+      list = [];
+      byInst.set(i.instrumentRef, list);
+    }
+    list.push(i);
+  }
   for (const inst of c.instruments) {
     const at = inst.administrationTime;
     if (!at || (at.minMinutes === undefined && at.maxMinutes === undefined)) continue;
-    const own = c.items.filter((i) => i.instrumentRef === inst.id);
-    if (own.length === 0 || !own.every((i) => selected.has(i.id))) continue;
+    const own = byInst.get(inst.id);
+    if (!own || own.length === 0 || !own.every((i) => selected.has(i.id))) continue;
     const lo = at.minMinutes ?? at.maxMinutes ?? 0;
     const hi = at.maxMinutes ?? at.minMinutes ?? 0;
     min += lo;
@@ -224,7 +235,10 @@ export function documentedDuration(c: Catalog, selected: Selection): DocumentedD
     counted.push(inst.id);
     for (const i of own) covered.add(i.id);
   }
-  const unknownItems = [...selected].filter((id) => !covered.has(id) && c.items.find((i) => i.id === id)?.response.kind !== "note").length;
+  let unknownItems = 0;
+  for (const id of selected) {
+    if (!covered.has(id) && byId.get(id)?.response.kind !== "note") unknownItems++;
+  }
   return { minMinutes: min, maxMinutes: max, instruments: counted, unknownItems };
 }
 

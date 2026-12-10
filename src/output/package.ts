@@ -86,7 +86,7 @@ export function buildPackage(input: PackageInput): PackageResult {
 
   for (const [platform, entry] of Object.entries(ADAPTERS)) {
     const native = entry.build(c, selection, { language, mode: "native" });
-    const r = native.ok ? native : entry.build(c, selection, { language, mode: "test" });
+    const r = native.ok ? native : c.catalog.status !== "released" ? entry.build(c, selection, { language, mode: "test" }) : native;
     if (r.ok && r.content !== undefined) {
       entries.push({ name: `export/${r.fileName}`, data: r.content });
       included.push({ file: `export/${r.fileName}`, kind: entry.label, tier: TIER_TEXT[entry.tier], testArtifact: r.testArtifact });

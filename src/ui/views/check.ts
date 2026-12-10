@@ -47,7 +47,10 @@ export function renderCheck({ state: s, store }: ViewContext): HTMLElement {
   const c = counts(s);
   const cat = loaded.catalog;
   const title = resolveText(cat.catalog.title, s.language, cat.catalog.defaultLanguage)?.text ?? cat.catalog.id;
-  const findings = [...loaded.loadDiagnostics.filter((d) => d.stage !== "selection" && d.stage !== "rights"), ...selectionDiagnostics(s)];
+  const projectNotes = s.importDiagnostics.filter(
+    (d) => d.code.startsWith("CUSTOM_") || d.code === "UNKNOWN_ITEM_ID" || d.code === "MANDATORY_ITEM_ADDED" || d.code === "PROJECT_QUESTIONNAIRE_MISMATCH" || d.code === "PROJECT_LANGUAGE_UNKNOWN",
+  );
+  const findings = [...loaded.loadDiagnostics.filter((d) => d.stage !== "selection" && d.stage !== "rights"), ...projectNotes, ...selectionDiagnostics(s)];
 
   return h(
     "section",
@@ -198,12 +201,8 @@ function filesSection(s: AppState, store: Store): HTMLElement {
   const c = s.loaded!.catalog;
   const codebook = evaluateAction(c, "codebookWithTexts", { selection: s.selection });
   const conflicts = selectionDiagnostics(s).some((d) => d.severity === "error");
-  const reportState = !s.lastReport
-    ? t("out.reportNone")
-    : isReportStale({ stateFingerprint: s.lastReport.fingerprint }, c, s.selection, s.language, s.targetPlatform || undefined)
-      ? t("out.reportStale")
-      : t("out.reportFresh");
-  const stale = !!s.lastReport && s.lastReport.fingerprint !== stateFingerprint(c, s.selection, s.language, s.targetPlatform || undefined);
+  const stale = !!s.lastReport && isReportStale({ stateFingerprint: s.lastReport.fingerprint }, c, s.selection, s.language, s.targetPlatform || undefined);
+  const reportState = !s.lastReport ? t("out.reportNone") : stale ? t("out.reportStale") : t("out.reportFresh");
 
   const block = (heading: string, hint: string, button: HTMLElement, extra: Array<Node | null> = []) =>
     h("div", { class: "out-file" }, h("h4", null, heading), h("p", { class: "muted" }, hint), ...extra, button);
@@ -282,11 +281,26 @@ const WHY: Record<string, TextKey> = {
   CATALOG_NOT_RELEASED: "out.why.CATALOG_NOT_RELEASED",
 };
 
-function adapterBlock(s: AppState, store: Store, platform: string, name: string): HTMLElement {
+let exportCache: { catalog: unknown; selection: Set<string>; language: string; entries: Map<string, { native: AdapterResult; test: AdapterResult }> } | undefined;
+
+function cachedAdapterResults(s: AppState, platform: string): { native: AdapterResult; test: AdapterResult } {
   const c = s.loaded!.catalog;
-  const adapter = (ADAPTERS[platform] as NonNullable<(typeof ADAPTERS)[string]>).build;
-  const native = adapter(c, s.selection, { language: s.language, mode: "native" });
-  const test = adapter(c, s.selection, { language: s.language, mode: "test" });
+  if (!exportCache || exportCache.catalog !== c || exportCache.selection !== s.selection || exportCache.language !== s.language) {
+    exportCache = { catalog: c, selection: s.selection, language: s.language, entries: new Map() };
+  }
+  let cached = exportCache.entries.get(platform);
+  if (!cached) {
+    const adapter = (ADAPTERS[platform] as NonNullable<(typeof ADAPTERS)[string]>).build;
+    const native = adapter(c, s.selection, { language: s.language, mode: "native" });
+    const test = native.ok || c.catalog.status !== "released" ? adapter(c, s.selection, { language: s.language, mode: "test" }) : native;
+    cached = { native, test };
+    exportCache.entries.set(platform, cached);
+  }
+  return cached;
+}
+
+function adapterBlock(s: AppState, store: Store, platform: string, name: string): HTMLElement {
+  const { native, test } = cachedAdapterResults(s, platform);
   const blockedDiagnostics = (r: AdapterResult) => r.diagnostics.filter((d) => d.severity !== "info");
   // The regular export explains itself first; if the test export fails too, its additional findings follow.
   const seen = new Set<string>();
@@ -296,7 +310,7 @@ function adapterBlock(s: AppState, store: Store, platform: string, name: string)
     seen.add(key);
     return true;
   });
-  const source = test.ok ? test : native;
+  const source = native.ok ? native : test.ok ? test : native;
   const levelOrder = { manual: 0, unsupported: 1, transformed: 2, exact: 3 } as const;
   const mapping = [...source.mapping].sort((a, b) => levelOrder[a.level] - levelOrder[b.level]);
   return h(

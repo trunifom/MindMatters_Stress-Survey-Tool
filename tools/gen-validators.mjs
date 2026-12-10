@@ -22,7 +22,7 @@ export function generateValidatorSource() {
   const catalog = JSON.parse(readFileSync(join(root, "schema/0.4.0/catalog.schema.json"), "utf8"));
   const project = JSON.parse(readFileSync(join(root, "schema/0.4.0/project.schema.json"), "utf8"));
   const Ajv = unwrap(Ajv2020);
-  const ajv = new Ajv({ allErrors: true, verbose: true, strict: false, code: { source: true, esm: false } });
+  const ajv = new Ajv({ allErrors: true, verbose: false, strict: false, code: { source: true, esm: false } });
   unwrap(addFormats)(ajv);
   ajv.addSchema(catalog);
   ajv.addSchema(project);

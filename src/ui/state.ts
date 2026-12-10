@@ -99,6 +99,10 @@ export interface AppState {
   openPreviews: string[];
   /** Why the last attempt to move something was refused (null = nothing to say). */
   orderNotice: string | null;
+  /** Ephemeral try-out mode in the preview (never saved anywhere). */
+  previewInteractive?: boolean;
+  /** Ephemeral answers for the try-out mode in the preview (never saved anywhere). */
+  previewAnswers?: Record<string, string | string[]>;
 }
 
 /** Filter that shows everything. */
@@ -192,6 +196,8 @@ export function loadCatalogText(store: Store, text: string, fileName: string, mi
       info: undefined,
       lastReport: undefined,
       codebookNotes: false,
+      previewInteractive: false,
+      previewAnswers: {},
     });
     return result;
   }
@@ -321,6 +327,20 @@ export const markSaved = (store: Store): void => store.set({ dirty: false });
 export const setCodebookNotes = (store: Store, on: boolean): void => store.set({ codebookNotes: on });
 /** Remember the last saved check report so that it can be recognised as outdated after a change. */
 export const rememberReport = (store: Store, fingerprint: string, at: string): void => store.set({ lastReport: { fingerprint, at } });
+
+/** Toggle the ephemeral try-out mode in the preview (resets answers when turned off). */
+export function setPreviewInteractive(store: Store, on: boolean): void {
+  store.set({ previewInteractive: on, ...(on ? {} : { previewAnswers: {} }) });
+}
+/** Record an ephemeral answer in the try-out preview (never saved). */
+export function setPreviewAnswer(store: Store, itemId: string, value: string | string[] | undefined): void {
+  const next = { ...(store.get().previewAnswers ?? {}) };
+  if (value === undefined || (Array.isArray(value) && value.length === 0) || value === "") delete next[itemId];
+  else next[itemId] = value;
+  store.set({ previewAnswers: next });
+}
+/** Clear all ephemeral answers in the try-out preview. */
+export const resetPreviewAnswers = (store: Store): void => store.set({ previewAnswers: {} });
 
 /** Change school label, internal notes or target platform of the project. Marks the project as changed. */
 export function setMeta(store: Store, patch: Partial<Pick<AppState, "schoolLabel" | "internalNotes" | "targetPlatform">>): void {

@@ -201,10 +201,11 @@ function translate(e: ErrorObject, doc: unknown, all: ErrorObject[]): Diagnostic
       return mk(e, doc, "UNKNOWN_RESPONSE_KIND", `${e.message}.`, path);
     case "type": {
       const expected = Array.isArray(e.params.type) ? e.params.type.join("|") : String(e.params.type);
+      const val = getByPointer(doc, path);
       if (expected === "boolean") {
-        return mk(e, doc, "INVALID_BOOLEAN", `Expected a real boolean (true/false) but found ${describe(e.data)}.`, path);
+        return mk(e, doc, "INVALID_BOOLEAN", `Expected a real boolean (true/false) but found ${describe(val)}.`, path);
       }
-      return mk(e, doc, "INVALID_TYPE", `Expected ${expected} but found ${describe(e.data)}.`, path);
+      return mk(e, doc, "INVALID_TYPE", `Expected ${expected} but found ${describe(val)}.`, path);
     }
     case "required": {
       const prop = String(e.params.missingProperty);
@@ -215,16 +216,16 @@ function translate(e: ErrorObject, doc: unknown, all: ErrorObject[]): Diagnostic
       return mk(e, doc, "UNKNOWN_FIELD", `Unknown field "${prop}". Additions belong into "extensions".`, path + pointer(prop));
     }
     case "enum":
-      return mk(e, doc, "INVALID_VALUE", `Value ${describe(e.data)} is not allowed. Allowed: ${(e.params.allowedValues as unknown[]).map((v) => JSON.stringify(v)).join(", ")}.`, path);
+      return mk(e, doc, "INVALID_VALUE", `Value ${describe(getByPointer(doc, path))} is not allowed. Allowed: ${(e.params.allowedValues as unknown[]).map((v) => JSON.stringify(v)).join(", ")}.`, path);
     case "const":
-      return mk(e, doc, "INVALID_VALUE", `Value ${describe(e.data)} is not allowed. Expected ${JSON.stringify(e.params.allowedValue)}.`, path);
+      return mk(e, doc, "INVALID_VALUE", `Value ${describe(getByPointer(doc, path))} is not allowed. Expected ${JSON.stringify(e.params.allowedValue)}.`, path);
     case "pattern":
-      return mk(e, doc, "INVALID_FORMAT", `Value ${describe(e.data)} does not match the required pattern.`, path);
+      return mk(e, doc, "INVALID_FORMAT", `Value ${describe(getByPointer(doc, path))} does not match the required pattern.`, path);
     case "format": {
       // The schema carries both a format and a pattern for dates/timestamps; report once.
       const hasPattern = all.some((o) => o.keyword === "pattern" && o.instancePath === path);
       if (hasPattern) return null;
-      return mk(e, doc, "INVALID_FORMAT", `Value ${describe(e.data)} is not a valid ${String(e.params.format)}.`, path);
+      return mk(e, doc, "INVALID_FORMAT", `Value ${describe(getByPointer(doc, path))} is not a valid ${String(e.params.format)}.`, path);
     }
     case "uniqueItems":
       return mk(e, doc, "DUPLICATE_ENTRY", "Array entries must be unique.", path);

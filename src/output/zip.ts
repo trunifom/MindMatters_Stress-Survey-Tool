@@ -25,12 +25,12 @@ export function crc32(bytes: Uint8Array): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-/** DOS date and time of a JavaScript date (local time as ZIP defines it, minimum 1980). */
+/** DOS date and time of a JavaScript date (UTC for timezone-independent reproducibility, minimum 1980). */
 function dosDateTime(d: Date): { date: number; time: number } {
-  const y = Math.max(1980, d.getFullYear());
+  const y = Math.max(1980, d.getUTCFullYear());
   return {
-    date: ((y - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate(),
-    time: (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+    date: ((y - 1980) << 9) | ((d.getUTCMonth() + 1) << 5) | d.getUTCDate(),
+    time: (d.getUTCHours() << 11) | (d.getUTCMinutes() << 5) | (d.getUTCSeconds() >> 1),
   };
 }
 
@@ -45,7 +45,7 @@ export function buildZip(entries: readonly ZipEntry[], now: Date = new Date()): 
   let offset = 0;
   const names = new Set<string>();
   for (const e of entries) {
-    if (names.has(e.name) || e.name === "" || /^[/\\]|\.\.|[\0]/.test(e.name)) throw new Error(`invalid or duplicate zip entry name: ${e.name}`);
+    if (names.has(e.name) || e.name === "" || /^[/\\]|(^|[/\\])\.\.([/\\]|$)|[\0]/.test(e.name)) throw new Error(`invalid or duplicate zip entry name: ${e.name}`);
     names.add(e.name);
     const name = enc.encode(e.name);
     const data = typeof e.data === "string" ? enc.encode(e.data) : e.data;

@@ -336,7 +336,13 @@ function moduleSections(s: AppState, m: Module): HTMLElement[] {
 }
 
 function scaleSections(s: AppState, sc: Scale): HTMLElement[] {
+  const c = s.loaded!.catalog;
   const docs = sc.documentation;
+  const own = new Set(sc.itemRefs);
+  const overlaps = c.scales
+    .filter((other) => other.id !== sc.id)
+    .map((other) => ({ other, shared: other.itemRefs.filter((id) => own.has(id)) }))
+    .filter((x) => x.shared.length > 0);
   return [
     section(
       t("info.description"),
@@ -345,6 +351,12 @@ function scaleSections(s: AppState, sc: Scale): HTMLElement[] {
         row(t("info.goal"), adminText(s, docs?.summary) ?? adminText(s, docs?.measurementExplanation)),
         row(t("info.limits"), sc.selectionPolicy === "wholeScale" ? t("info.policyWhole") : t("info.policyPartial")),
         row(t("info.itemLimits"), adminText(s, docs?.limitations)),
+        overlaps.length > 0
+          ? row(
+              t("info.overlappingScales"),
+              list(overlaps.map((o) => `${adminText(s, o.other.title) ?? o.other.id} (${o.shared.join(", ")})`)),
+            )
+          : null,
         row(t("info.directSources"), sc.sourceLinks?.length ? list(sc.sourceLinks.map((l) => sourceNode(s, l))) : null),
       ),
     ),

@@ -71,10 +71,9 @@ export function loadCatalog(text: string, options: LoadOptions = {}): CatalogLoa
   const diagnostics: Diagnostic[] = [];
   if (options.migrate && typeof doc === "object" && doc !== null && (doc as { schemaVersion?: unknown }).schemaVersion === "0.3.0") {
     const m = migrateToCurrent(doc);
-    if (m.ok) {
-      doc = m.doc;
-      diagnostics.push(...m.diagnostics);
-    }
+    diagnostics.push(...m.diagnostics);
+    if (!m.ok) return { ok: false, diagnostics, status: statuses(diagnostics, { selection: false }) };
+    doc = m.doc;
   }
 
   const structure = validateStructure(doc, "catalog");
@@ -127,10 +126,9 @@ export function loadProject(text: string, catalog: Catalog, options: LoadOptions
   const diagnostics: Diagnostic[] = [];
   if (options.migrate && typeof doc === "object" && doc !== null && (doc as { schemaVersion?: unknown }).schemaVersion === "0.3.0") {
     const m = migrateToCurrent(doc);
-    if (m.ok) {
-      doc = m.doc;
-      diagnostics.push(...m.diagnostics);
-    }
+    diagnostics.push(...m.diagnostics);
+    if (!m.ok) return { ok: false, diagnostics };
+    doc = m.doc;
   }
 
   const structure = validateStructure(doc, "project");

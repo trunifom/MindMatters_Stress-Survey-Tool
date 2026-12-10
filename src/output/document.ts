@@ -276,9 +276,13 @@ function htmlItem(it: DocItem, w: ReturnType<typeof wordsFor>): string {
   );
 }
 
-/** A matrix section: all items share one option set, so a table is the printed form of the battery. */
+/** A matrix section: all items share one option set and carry no per-item condition or instruction, so a table is the printed form of the battery. */
 function isMatrix(s: DocSection): boolean {
-  return (s.layout === "matrix" || s.layout === "table") && s.items.length > 1 && s.items.every((i) => i.kind === "singleChoice" && i.optionSetRef !== undefined && i.optionSetRef === s.items[0]?.optionSetRef);
+  return (
+    (s.layout === "matrix" || s.layout === "table") &&
+    s.items.length > 1 &&
+    s.items.every((i) => i.kind === "singleChoice" && i.optionSetRef !== undefined && i.optionSetRef === s.items[0]?.optionSetRef && !i.condition && !i.instruction)
+  );
 }
 
 function htmlSection(s: DocSection, w: ReturnType<typeof wordsFor>, first: boolean): string {

@@ -244,7 +244,14 @@ export function requiredAttributions(c: Catalog, selection: Selection): Array<{ 
   return [...seen].map(([profileId, attribution]) => ({ profileId, attribution }));
 }
 
+const ALLOWED_SET_CACHE = new WeakMap<ActionDecision, Set<string>>();
+
 /** Convenience: may the text of this item be shown in the configurator? */
 export function mayDisplay(decision: ActionDecision, itemId: string): boolean {
-  return decision.allowedItemIds.includes(itemId);
+  let set = ALLOWED_SET_CACHE.get(decision);
+  if (!set) {
+    set = new Set(decision.allowedItemIds);
+    ALLOWED_SET_CACHE.set(decision, set);
+  }
+  return set.has(itemId);
 }

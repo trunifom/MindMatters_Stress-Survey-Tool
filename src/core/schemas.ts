@@ -38,7 +38,7 @@ function compiled(kind: DocKind): Compiled {
   if (!c) {
     const ajv = new Ajv2020({
       allErrors: true,
-      verbose: true,
+      verbose: false,
       strict: false, // schemas use annotation-style keywords; structure is covered by tests
     });
     addFormats(ajv);

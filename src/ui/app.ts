@@ -32,7 +32,7 @@ import {
   closeInfo,
   InfoTarget,
 } from "./state";
-import { renderStart } from "./views/start";
+import { importResult, renderStart, StartHandlers } from "./views/start";
 import demoCatalog from "../../examples/catalog_rich_0_4_0.json";
 import { VIEWS } from "./views/registry";
 
@@ -148,7 +148,7 @@ function restoreFocus(f: FocusInfo | undefined): void {
 }
 
 function buildApp(s: AppState, store: Store, env: AppEnv): HTMLElement {
-  const handlers = {
+  const handlers: StartHandlers = {
     onFile: (file: File) => void importCatalog(file, store, env),
     onDemo: () => loadCatalogText(store, JSON.stringify(demoCatalog), "beispielkatalog.json"),
     onConfirmMigration: () => confirmMigration(store),
@@ -167,7 +167,7 @@ function buildApp(s: AppState, store: Store, env: AppEnv): HTMLElement {
     h("div", { class: "header-controls" }, uiLanguageSwitch(s, store), displayControls(s, store)),
   );
 
-  const content = s.loaded ? loadedContent(s, store, env) : renderStart(s, handlers, env.appVersion ?? APP_VERSION);
+  const content = s.loaded ? loadedContent(s, store, env, handlers) : renderStart(s, handlers, env.appVersion ?? APP_VERSION);
 
   const modal = renderInfoDialog(s, store);
   const bg = modal ? { "aria-hidden": "true", inert: true } : {};
@@ -233,7 +233,7 @@ function uiLanguageSwitch(s: AppState, store: Store): HTMLElement {
   return h("div", { class: "ui-lang", role: "group", "aria-label": t("header.uiLanguage") }, btn("de", "Deutsch"), " ", btn("en", "English"));
 }
 
-function loadedContent(s: AppState, store: Store, env: AppEnv): HTMLElement {
+function loadedContent(s: AppState, store: Store, env: AppEnv, handlers: StartHandlers): HTMLElement {
   const loaded = s.loaded!;
   const cat = loaded.catalog;
   const dflt = cat.catalog.defaultLanguage;
@@ -311,7 +311,7 @@ function loadedContent(s: AppState, store: Store, env: AppEnv): HTMLElement {
     next ? h("button", { type: "button", class: "btn btn-primary", "data-focus": "nav-next", on: { click: () => goTo(store, next.id) } }, t("nav.next", { to: t(next.label) }) + " →") : h("span"),
   );
 
-  return h("div", { class: "loaded" }, ...banners, info, bar, h("p", { class: "view-intro" }, t(active.intro)), active.render({ state: s, store }), nav);
+  return h("div", { class: "loaded" }, ...banners, info, importResult(s, handlers), bar, h("p", { class: "view-intro" }, t(active.intro)), active.render({ state: s, store }), nav);
 }
 
 /** Switch the step and bring its top into view, so a long list does not leave the reader at the bottom. */

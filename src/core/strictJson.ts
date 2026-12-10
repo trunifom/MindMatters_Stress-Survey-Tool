@@ -35,12 +35,31 @@ class ParseFailure extends Error {
 const WS = new Set([" ", "\t", "\n", "\r"]);
 const NUMBER = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
 
+function utf8ByteLength(text: string): number {
+  let bytes = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    if (code < 0x80) bytes += 1;
+    else if (code < 0x800) bytes += 2;
+    else if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
+      const next = text.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        i++;
+      } else {
+        bytes += 3;
+      }
+    } else bytes += 3;
+  }
+  return bytes;
+}
+
 /**
  * Parse untrusted text under the given limits (DEFAULT_LIMITS if omitted). Never throws; failures are JSON_SYNTAX_ERROR,
  * JSON_DUPLICATE_KEY or LIMIT_EXCEEDED diagnostics.
  */
 export function parseStrictJson(text: string, limits: Limits = DEFAULT_LIMITS): ParseResult {
-  const bytes = new TextEncoder().encode(text).length;
+  const bytes = utf8ByteLength(text);
   if (bytes > limits.maxBytes) {
     return fail(
       new ParseFailure(

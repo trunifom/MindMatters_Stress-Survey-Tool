@@ -54,7 +54,10 @@ function spssLines(m: DocModel, ctx: AdapterContext): string[] {
     out.push(`VALUE LABELS ${v.variable}`);
     v.options.forEach((o, i) => out.push(`  ${numeric ? o.code : spssString(o.code)} ${spssString(o.label, 120)}${i === v.options.length - 1 ? "." : ""}`));
     const miss = v.options.filter((o) => o.missing);
-    if (miss.length > 0 && numeric && miss.length <= 3) out.push(`MISSING VALUES ${v.variable} (${miss.map((o) => o.code).join(", ")}).`);
+    if (miss.length > 0) {
+      if (numeric && miss.length <= 3) out.push(`MISSING VALUES ${v.variable} (${miss.map((o) => o.code).join(", ")}).`);
+      else out.push(`* Hinweis zu ${v.variable}: MISSING VALUES nicht automatisch gesetzt (${!numeric ? "nicht-numerische Codes" : `mehr als 3 fehlende Codes: ${miss.map((o) => o.code).join(", ")}`}).`);
+    }
   }
   out.push("");
   out.push("EXECUTE.");
@@ -71,10 +74,13 @@ export function buildSpss(c: Catalog, selection: Parameters<typeof openAdapter>[
   });
   if (ctx.early) return ctx.early;
   const m = buildDocModel(ctx);
+  const seen = new Set<string>();
   for (const v of variables(m)) {
     if (!SPSS_NAME.test(v.variable) || SPSS_RESERVED.has(v.variable.toUpperCase())) {
       ctx.err("EXPORT_VARIABLE_NAME_INVALID", `The variable name "${v.variable}" is not a valid SPSS variable name (letter first, then letters, digits, . _ @ # $, at most 64 characters, not a reserved word).`, { itemRef: v.id });
     }
+    if (seen.has(v.variable)) ctx.err("EXPORT_VARIABLE_NAME_DUPLICATE", `The variable name "${v.variable}" is used twice.`, { itemRef: v.id });
+    seen.add(v.variable);
   }
   ctx.mapping.add("labels", "exact", "Variable labels for every question and value labels for single-choice and ranking questions.");
   ctx.mapping.add("response.multipleChoice", "manual", "Multiple-choice questions get a variable label only; the columns depend on the survey tool.");
@@ -156,4 +162,65 @@ export function buildR(c: Catalog, selection: Parameters<typeof openAdapter>[1],
   ctx.mapping.add("languages", "unsupported", "One language per file.");
   if (hasErrors(ctx.diagnostics)) return ctx.result(false);
   return ctx.result(true, rLines(m, ctx).join("\n") + "\n");
+}
+
+// --- Stata -----------------------------------------------------------------
+
+const STATA_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,31}$/;
+const stataString = (s: string, max?: number): string => {
+  const t = max && s.length > max ? s.slice(0, max - 1) + "…" : s;
+  return `"${oneLine(t).replace(/"/g, "'")}"`;
+};
+
+function stataLines(m: DocModel, ctx: AdapterContext): string[] {
+  const vars = variables(m);
+  const out: string[] = [];
+  out.push("* MindMatters: Variablen- und Wertelabels (Stata Do-File).");
+  out.push(`* Fragebogen: ${oneLine(m.title)} | Katalog ${ctx.c.catalog.id} ${ctx.c.catalog.version} | Sprache ${ctx.lang}`);
+  out.push("* Annahme: Die Variablennamen der Datendatei entsprechen dem Katalog.");
+  if (m.statusLabel) out.push(`* ${oneLine(m.statusLabel)}`);
+  out.push("");
+  for (const v of vars) {
+    out.push(`capture label variable ${v.variable} ${stataString(`${v.number}. ${v.text}`, 80)}`);
+  }
+  for (const v of vars) {
+    if ((v.kind !== "singleChoice" && v.kind !== "ranking") || v.options.length === 0) continue;
+    const numeric = v.options.every((o) => isNumeric(o.code));
+    if (!numeric) {
+      out.push(`* Hinweis zu ${v.variable}: Wertelabels nicht gesetzt (nicht-numerische Codes).`);
+      continue;
+    }
+    const lbl = `${v.variable}_lbl`;
+    out.push("");
+    out.push(`label define ${lbl} ${v.options.map((o) => `${o.code} ${stataString(o.label)}`).join(" ")}, replace`);
+    out.push(`capture label values ${v.variable} ${lbl}`);
+    const miss = v.options.filter((o) => o.missing);
+    if (miss.length > 0) out.push(`capture mvdecode ${v.variable}, mv(${miss.map((o) => o.code).join(" ")})`);
+  }
+  return out;
+}
+
+export function buildStata(c: Catalog, selection: Parameters<typeof openAdapter>[1], options: AdapterOptions): AdapterResult {
+  const ctx = openAdapter(c, selection, options, {
+    platform: "stata",
+    ext: "do",
+    mime: "text/plain;charset=utf-8",
+    suffix: "_labels",
+    assumptions: ["The data columns carry the catalog's variable names (at most 32 chars, letters/digits/underscore).", "Not run in Stata."],
+  });
+  if (ctx.early) return ctx.early;
+  const m = buildDocModel(ctx);
+  const seen = new Set<string>();
+  for (const v of variables(m)) {
+    if (!STATA_NAME.test(v.variable)) {
+      ctx.err("EXPORT_VARIABLE_NAME_INVALID", `The variable name "${v.variable}" is not a valid Stata variable name (letter or underscore first, then letters, digits, underscore, at most 32 characters).`, { itemRef: v.id });
+    }
+    if (seen.has(v.variable)) ctx.err("EXPORT_VARIABLE_NAME_DUPLICATE", `The variable name "${v.variable}" is used twice.`, { itemRef: v.id });
+    seen.add(v.variable);
+  }
+  ctx.mapping.add("labels", "exact", "Variable labels and numeric value labels (plus mvdecode for missing codes).");
+  ctx.mapping.add("response.multipleChoice", "manual", "Multiple-choice questions get a variable label only; the columns depend on the survey tool.");
+  ctx.mapping.add("languages", "unsupported", "One language per file.");
+  if (hasErrors(ctx.diagnostics)) return ctx.result(false);
+  return ctx.result(true, stataLines(m, ctx).join("\n") + "\n");
 }

@@ -2,7 +2,7 @@ import { diag } from "../core/diagnostics";
 import type { Catalog } from "../core/types";
 import { evaluateAction } from "../model/rights";
 import type { Selection } from "../model/selection";
-import { buildR, buildSpss } from "./analysis";
+import { buildR, buildSpss, buildStata } from "./analysis";
 import { buildBauplan } from "./bauplan";
 import { buildNeutralCsv } from "./csvtable";
 import { buildHtmlDocument, buildMarkdownDocument, buildNeutralJson } from "./document";
@@ -11,6 +11,7 @@ import { buildLimeSurvey } from "./limesurvey";
 import type { AdapterResult } from "./mapping";
 import { buildQualtrics } from "./qualtrics";
 import { buildRedcap } from "./redcap";
+import { buildCsvTemplate, buildTestData } from "./testdata";
 
 export type Build = (c: Catalog, selection: Selection, opts: { language: string; mode: "native" | "test" }) => AdapterResult;
 
@@ -39,11 +40,14 @@ const RAW_ADAPTERS: Record<string, AdapterEntry> = {
   googleForms: { build: buildGoogleForms, tier: "prototype", label: "Google Forms (Apps Script)" },
   unipark: { build: (c, s, o) => buildBauplan("unipark", c, s, o), tier: "prototype", label: "Unipark (Bauplan)" },
   csv: { build: buildNeutralCsv, tier: "table", label: "Neutrale Tabelle (CSV)" },
+  csvTemplate: { build: buildCsvTemplate, tier: "table", label: "CSV-Datenvorlage (leere Spaltenköpfe)" },
+  testData: { build: buildTestData, tier: "table", label: "Testantwortdaten (synthetische CSV)" },
   html: { build: buildHtmlDocument, tier: "table", label: "Druckansicht (HTML, als PDF speicherbar)" },
   markdown: { build: buildMarkdownDocument, tier: "table", label: "Fragebogen als Textdokument (Markdown)" },
   json: { build: buildNeutralJson, tier: "table", label: "Neutrales JSON (für eigene Skripte)" },
   spss: { build: buildSpss, tier: "prototype", label: "SPSS-Syntax (Variablen- und Wertelabels)" },
   r: { build: buildR, tier: "prototype", label: "R-Skript (Variablen- und Wertelabels)" },
+  stata: { build: buildStata, tier: "prototype", label: "Stata-Do-File (Variablen- und Wertelabels)" },
 };
 
 /** A short, readable description of anything that was thrown. */
