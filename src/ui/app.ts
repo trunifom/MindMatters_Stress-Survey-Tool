@@ -14,6 +14,7 @@ import { clear, h, readFileText } from "./dom";
 import { describeError, fileProblemText, renderCrashPanel } from "./errors";
 import { setUiLang, t, UiLang } from "./i18n";
 import { renderInfoDialog } from "./views/info";
+import { renderHelpDialog } from "./views/help";
 import {
   AppState,
   cancelMigration,
@@ -29,7 +30,9 @@ import {
   counts,
   currentStatus,
   dismissNotice,
+  closeHelp,
   closeInfo,
+  openHelp,
   InfoTarget,
 } from "./state";
 import { importResult, renderStart, StartHandlers } from "./views/start";
@@ -46,6 +49,7 @@ export interface AppEnv {
 /** Mount the application into `root`. Re-renders on every state change and keeps focus and caret. */
 export function mountApp(root: HTMLElement, store: Store, env: AppEnv): () => void {
   let prevInfo: InfoTarget | undefined;
+  let prevHelp = false;
 
   const render = () => {
     const state = store.get();
@@ -74,13 +78,23 @@ export function mountApp(root: HTMLElement, store: Store, env: AppEnv): () => vo
       (trigger ?? root.querySelector<HTMLElement>("#content"))?.focus();
     }
     prevInfo = state.info;
+
+    const helpNow = state.helpOpen === true;
+    if (helpNow && !prevHelp) {
+      root.querySelector<HTMLElement>("#help-close")?.focus();
+    } else if (!helpNow && prevHelp) {
+      root.querySelector<HTMLElement>("#help-btn")?.focus();
+    }
+    prevHelp = helpNow;
   };
 
   const onKey = (ev: KeyboardEvent) => {
-    if (!store.get().info) return;
+    const st = store.get();
+    if (!st.info && !st.helpOpen) return;
     if (ev.key === "Escape") {
       ev.preventDefault();
-      closeInfo(store);
+      if (st.helpOpen) closeHelp(store);
+      else closeInfo(store);
     } else if (ev.key === "Tab") {
       trapTab(root, ev);
     }
@@ -164,12 +178,18 @@ function buildApp(s: AppState, store: Store, env: AppEnv): HTMLElement {
       h("span", { class: "brand-mark", "aria-hidden": "true" }, "MM"),
       h("div", null, h("h1", null, t("app.title")), h("p", { class: "tagline muted" }, t("app.tagline"))),
     ),
-    h("div", { class: "header-controls" }, uiLanguageSwitch(s, store), displayControls(s, store)),
+    h(
+      "div",
+      { class: "header-controls" },
+      h("button", { type: "button", class: "btn btn-small", id: "help-btn", "data-focus": "help-btn", on: { click: () => openHelp(store) } }, t("help.button")),
+      uiLanguageSwitch(s, store),
+      displayControls(s, store),
+    ),
   );
 
   const content = s.loaded ? loadedContent(s, store, env, handlers) : renderStart(s, handlers, env.appVersion ?? APP_VERSION);
 
-  const modal = renderInfoDialog(s, store);
+  const modal = renderHelpDialog(s, store) ?? renderInfoDialog(s, store);
   const bg = modal ? { "aria-hidden": "true", inert: true } : {};
   return h(
     "div",

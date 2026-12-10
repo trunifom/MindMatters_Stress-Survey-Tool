@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
+import { apaCitation, buildCodebook } from "../../src/output/codebook";
 import { buildStata } from "../../src/output/analysis";
 import { buildHtmlDocument } from "../../src/output/document";
 import { buildCsvTemplate, buildTestData } from "../../src/output/testdata";
@@ -118,5 +119,41 @@ describe("UI improvements", () => {
     const inputs = Array.from(root.querySelectorAll(".pv-question input")) as HTMLInputElement[];
     expect(inputs.some((i) => !i.disabled)).toBe(true);
     unmount();
+  });
+
+  it("opens and closes built-in quick help dialog via button and Escape (B10)", () => {
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+    const store = createStore(initialState());
+    const unmount = mountApp(root, store, { confirm: () => true });
+
+    const btn = root.querySelector("#help-btn") as HTMLButtonElement;
+    expect(btn).not.toBeNull();
+    btn.click();
+    expect(store.get().helpOpen).toBe(true);
+    expect(root.querySelector("#help-modal")).not.toBeNull();
+    expect(root.querySelector("#help-title")?.textContent).toContain("Kurzanleitung");
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(store.get().helpOpen).toBe(false);
+    expect(root.querySelector("#help-modal")).toBeNull();
+    unmount();
+    root.remove();
+  });
+
+  it("formats codebook sources as standardized APA citations (C4)", () => {
+    const line = apaCitation({
+      id: "src_1",
+      type: "article",
+      title: "Perceived Stress Scale",
+      authors: ["Cohen, S.", "Kamarck, T."],
+      year: 1983,
+      doi: "10.2307/2136404",
+    });
+    expect(line).toBe("Cohen, S., & Kamarck, T. (1983). *Perceived Stress Scale* [article]. https://doi.org/10.2307/2136404");
+
+    const c = clone(example040());
+    const cb = buildCodebook(c, allOf(c), { language: "de-CH" });
+    expect(cb.markdown).toContain("## Quellen");
   });
 });

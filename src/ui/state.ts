@@ -103,6 +103,8 @@ export interface AppState {
   previewInteractive?: boolean;
   /** Ephemeral answers for the try-out mode in the preview (never saved anywhere). */
   previewAnswers?: Record<string, string | string[]>;
+  /** Built-in quick help dialog open. */
+  helpOpen?: boolean;
 }
 
 /** Filter that shows everything. */
@@ -319,6 +321,10 @@ export const setFilter = (store: Store, patch: Partial<Filter>): void => store.s
 export const openInfo = (store: Store, info: InfoTarget): void => store.set({ info });
 /** Close the information dialog. */
 export const closeInfo = (store: Store): void => store.set({ info: undefined });
+/** Open the built-in quick help dialog. */
+export const openHelp = (store: Store): void => store.set({ helpOpen: true });
+/** Close the built-in quick help dialog. */
+export const closeHelp = (store: Store): void => store.set({ helpOpen: false });
 /** Hide the current notice. */
 export const dismissNotice = (store: Store): void => store.set({ notice: undefined });
 /** Record that the project was saved (clears the unsaved-changes flag). */

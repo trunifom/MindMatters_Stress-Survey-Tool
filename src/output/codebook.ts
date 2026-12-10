@@ -1,9 +1,26 @@
 import { Diagnostic } from "../core/diagnostics";
 import { exactText, resolveText } from "../core/localized";
-import type { Catalog, Condition, ConditionOrGroup, Item, LocalizedText, OptionSet, Response } from "../core/types";
+import type { Catalog, Condition, ConditionOrGroup, Item, LocalizedText, OptionSet, Response, Source } from "../core/types";
 import { evaluateAction, requiredAttributions } from "../model/rights";
 import { orderedSelection, Selection } from "../model/selection";
 import { APP_VERSION } from "../version";
+
+/** Format a catalog Source in standardized APA style (C4). */
+export function apaCitation(s: Source): string {
+  if (s.citationText && s.citationText.trim() !== "") return md(s.citationText);
+  const parts: string[] = [];
+  if (s.authors && s.authors.length > 0) {
+    const a = s.authors.map((x) => md(x));
+    const joined = a.length === 1 ? a[0]! : `${a.slice(0, -1).join(", ")}, & ${a[a.length - 1]}`;
+    parts.push(joined);
+  }
+  if (s.year !== undefined) parts.push(`(${s.year}).`);
+  const ed = s.edition ? ` (${md(s.edition)})` : "";
+  parts.push(`*${md(s.title)}*${ed} [${md(s.type)}].`);
+  if (s.doi) parts.push(`https://doi.org/${md(s.doi)}`);
+  else if (s.url) parts.push(`${md(s.url)}${s.accessedAt ? ` (${s.accessedAt})` : ""}`);
+  return parts.join(" ");
+}
 
 /**
  * Codebook (spec C08): a Markdown document describing the selected questionnaire.
@@ -152,7 +169,7 @@ export function buildCodebook(c: Catalog, selection: Selection, options: Codeboo
 
   // --- sources, constructs, instruments, scales (administrative)
   push(`## ${l.sources}`, `_${l.admin}_`, "");
-  for (const s of c.sources) push(`- ${code(s.id)} ${md(s.title)} (${s.type})`);
+  for (const s of c.sources) push(`- ${code(s.id)} ${apaCitation(s)}`);
   push("");
 
   push(`## ${l.constructs}`, `_${l.admin}_`, "");

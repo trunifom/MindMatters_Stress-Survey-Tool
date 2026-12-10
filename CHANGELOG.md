@@ -4,6 +4,18 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/). Schema-Ver
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt (Qualität, Hilfe, neue Ausgaben)
+- Integrierte Kurzhilfe (`? Hilfe`-Dialog, `src/ui/views/help.ts`) mit Zusammenfassung des Benutzerhandbuchs direkt in der App.
+- Normierte APA-Quellenangaben im Codebuch (`apaCitation` in `src/output/codebook.ts`).
+- Drei neue Ausgaben: Stata-Do-File (`stata`), leere CSV-Datenvorlage (`csvTemplate`) und synthetische Testantwortdaten (`testData`, T34).
+- Optionaler interaktiver Ausprobier-Modus in der Vorschau (Bedingungen und Eingabeprüfungen live im Arbeitsspeicher testen, ohne Speicherung).
+- Überlappende Skalen im Skalen-Info-Dialog (T19) und GitHub Actions CI-Workflow (`.github/workflows/ci.yml`).
+
+### Behoben & Optimiert
+- Migrationsangebot und Projekt-Importdiagnosen werden nun auch angezeigt, wenn bereits ein Katalog geladen ist.
+- Matrix-Druckansicht fällt bei Items mit Bedingungen oder Anweisungen wie die UI-Vorschau auf die Liste zurück.
+- Export-Caching in `check.ts`, `verbose: false` beim Validator-Generator (~49 KiB kleineres HTML), $O(1)$/`Map`-Lookups in `rights.ts`, `selection.ts` und `preview.ts`, sowie UTC-Zeitstempel und präzisere `..`-Pfadprüfung in `zip.ts`.
+
 ### Hinzugefügt (Fehlerbehandlung)
 - Drei Schichten: Diagnosen mit Stelle, Frage, Ziel und «Was tun»; geschützte Handlungen (`guarded`); Auffangnetze für Unerwartetes (globale Handler, Absturzkarte statt weisser Seite). Beschreibung in `docs/FEHLERBEHANDLUNG.md`, Entscheidung in ADR-010.
 - Dateien werden vor dem Lesen geprüft: leer, über 10 MB, binär (ZIP/Excel/Word), nicht UTF-8. Die Meldung nennt Datei und Grund.

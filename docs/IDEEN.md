@@ -18,7 +18,7 @@ Aufwand: S = Stunden, M = ein bis zwei Tage, L = mehrere Tage. Nutzen: ★ gerin
 | A8 | Unipark: Importformat bei Tivian oder der Hochschule erfragen, dann echte Datei statt Bauplan | ★★★ | S Anfrage, M Umsetzung | offen. Anfrage ist eine Entscheidung der Projektleitung |
 | A9 | Schule bestätigt ausdrücklich, dass sie Bedingungen im Zielsystem von Hand nachbaut (heute sperrt Qualtrics TXT) | ★★ | S | offen, braucht eine Entscheidung (ADR-007, Folgen) |
 | A10 | Adapter LimeSurvey und Qualtrics auf `adapterBase.ts` umstellen (gemeinsame Rechte-, Sprach- und Fehlerlogik) | ★ | S | offen, reine Aufräumarbeit, Tests schützen davor |
-| A11 | Testantwortdaten erzeugen (T34): Beispielantworten passend zum Fragebogen für Importtests der Auswertung | ★★ | M | offen |
+| A11 | Testantwortdaten erzeugen (T34): Beispielantworten passend zum Fragebogen für Importtests der Auswertung | ★★ | M | **umgesetzt** (`src/output/testdata.ts`) |
 
 ## B. Bedienung und Darstellung
 
@@ -30,10 +30,10 @@ Aufwand: S = Stunden, M = ein bis zwei Tage, L = mehrere Tage. Nutzen: ★ gerin
 | B4 | Geführter Ablauf («Schritt 1 von 4») statt Tabs, mit Hinweis, was als Nächstes fehlt | ★★ | M | offen |
 | B5 | Auswahlvergleich: zwei Projektdateien nebeneinander (was hat Schule A, was Schule B) | ★★ | M | offen |
 | B6 | Bearbeitungsdauer nur aus dokumentierten Werten (`administrationTime` mit Quelle, Instrument vollständig gewählt), «nicht dokumentiert» wo nichts belegt ist | ★★ | S | **umgesetzt** (nie geschätzt) |
-| B7 | Vorschau mit echten Eingaben zum Ausprobieren (Bedingungen durchspielen), ohne Antworten zu speichern | ★★ | M | offen |
+| B7 | Vorschau mit echten Eingaben zum Ausprobieren (Bedingungen durchspielen), ohne Antworten zu speichern | ★★ | M | **umgesetzt** (optionaler Ausprobier-Modus in `preview.ts`) |
 | B8 | Mehrsprachige Vorschau nebeneinander (zwei Sprachen) zur Übersetzungsprüfung | ★ | S | offen |
 | B9 | Tastenkürzel und «Alle optionalen Items einer Dimension» | ★ | S | offen |
-| B10 | Hilfeseite in der App (Kurzanleitung aus dem Benutzerhandbuch) | ★★ | S | offen |
+| B10 | Hilfeseite in der App (Kurzanleitung aus dem Benutzerhandbuch) | ★★ | S | **umgesetzt** (`? Hilfe`-Dialog in `src/ui/views/help.ts`) |
 
 ## C. Daten und Anpassung
 
@@ -42,7 +42,7 @@ Aufwand: S = Stunden, M = ein bis zwei Tage, L = mehrere Tage. Nutzen: ★ gerin
 | C1 | Profil-JSON (`appProfile`): Schulname, Farben, Texte, erlaubte Ziele und Sprachen, ohne Code-Varianten | ★★★ | M | offen. Braucht eine Entscheidung, was alles anpassbar sein darf |
 | C2 | CSV-Import und Autorenmodus: eigene Fragen anlegen, Katalog im Browser pflegen | ★★★ | L | offen (M8) |
 | C3 | Katalog-Prüfung als eigene Funktion («Katalog validieren») mit Befundbericht für Katalogpfleger | ★★ | S | offen. Die Pipeline existiert, es fehlt nur die eigene Ansicht |
-| C4 | Normierte Quellenangaben (APA) im Codebuch aus `sources` erzeugen | ★ | S | offen |
+| C4 | Normierte Quellenangaben (APA) im Codebuch aus `sources` erzeugen | ★ | S | **umgesetzt** (`apaCitation` in `src/output/codebook.ts`) |
 | C5 | Mehr Beispielkataloge (englisch, französisch, mehrsprachig) und echte Skalen mit geklärten Rechten | ★★★ | M | offen. Rechteklärung ist Sache des Herausgebers |
 
 ## D. Qualität, Sicherheit und Betrieb
@@ -52,10 +52,10 @@ Aufwand: S = Stunden, M = ein bis zwei Tage, L = mehrere Tage. Nutzen: ★ gerin
 | D1 | Kein `unsafe-eval` mehr: Schema-Prüfer werden beim Build erzeugt, die Content-Security-Policy erlaubt keinen Code aus Zeichenketten | ★★★ | M | **umgesetzt**, durch Paritätstest gegen die Laufzeit-Prüfer abgesichert |
 | D2 | Browsernachweis über Edge hinaus (Firefox, Chrome, Safari, iOS, Android) | ★★★ | M | offen. Braucht Playwright mit heruntergeladenen Browsern oder echte Geräte; [BROWSER.md](BROWSER.md) |
 | D3 | Screenreader-Prüfung (NVDA, VoiceOver) | ★★★ | M | offen, braucht Menschen mit den Geräten |
-| D4 | Dateigrösse senken (heute rund 525 KiB, davon ein grosser Teil erzeugte Prüffunktionen) | ★ | M | offen. Weniger Duplikate in den Definitionen, Schema ohne `verbose` |
+| D4 | Dateigrösse senken (heute rund 610 KiB inkl. 15 Ausgaben, `verbose: false` umgesetzt) | ★ | M | **teilweise** (`verbose: false` senkte Grösse um ~49 KiB; weitere Reduktion offen) |
 | D5 | Referenzgerät und Ressourcenlimits festlegen (Dateigrösse, Itemzahl) | ★★ | S | offen, Entscheidung der Projektleitung |
 | D6 | Reproduzierbarer Build (zweimal bauen, gleiche Prüfsumme) | ★★ | S | **umgesetzt** (`build.test.ts`, Prüfsumme neben der Datei). Veröffentlichung der Prüfsumme offen |
-| D7 | Fortlaufende Prüfung (Tests bei jedem Push) | ★★★ | S | offen. Braucht eine Entscheidung zum Hosting |
+| D7 | Fortlaufende Prüfung (Tests bei jedem Push) | ★★★ | S | **umgesetzt** (`.github/workflows/ci.yml`) |
 | D8 | Lizenz des Repositories | ★★★ | S | offen, Entscheidung der Projektleitung |
 
 ## E. Rückmeldungen nach dem ersten Ausprobieren (8. November 2026)
@@ -94,7 +94,7 @@ Aufwand: S = Stunden, M = ein bis zwei Tage, L = mehrere Tage. Nutzen: ★ gerin
 | F4 | Invariantentest über alle Ausgaben | **umgesetzt** |
 | F5 | Word (.docx) und Excel (.xlsx) als Ausgabe | offen: setzt Binärausgaben und Gegenprüfung an der echten Anwendung voraus (ADR-010, Punkt 5) |
 | F6 | Qualtrics-QSF (JSON) und LimeSurvey-LSS (XML) als umfassendere Importformate | offen: braucht Testzugänge, sonst ungeprüft |
-| F7 | Stata-Do-File und CSV-Datenvorlage (leere Datei mit den Spaltennamen des Zielsystems) | offen |
+| F7 | Stata-Do-File und CSV-Datenvorlage (leere Datei mit den Spaltennamen des Zielsystems) | **umgesetzt** (`stata` als Prototyp, `csvTemplate` als Tabelle) |
 | F8 | Spaltennamen der Datenausgabe je Zielsystem (Mehrfachwahl als eine Spalte je Antwort) in die SPSS/R-Skripte aufnehmen | offen: je Zielsystem zu belegen |
 | F9 | Zweisprachige Druckansicht (zwei Sprachen nebeneinander) | offen |
 | F10 | Längenbegrenzungen der Zielsysteme erzwingen | offen: keine verlässlichen Quellen, siehe [PROTOTYPEN.md](PROTOTYPEN.md) |
